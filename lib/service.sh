@@ -173,9 +173,15 @@ cmd_service_status() {
     echo
     run_agent_systemctl status --no-pager --lines=10 "$T3_SERVICE" || true
   fi
+  local connect_rc=0
+  connect_report || connect_rc=$?
   if ((rc)); then
     echo
     note "Unhealthy. Try: t3ctl reset   (or t3ctl doctor for more detail)"
+  elif ((connect_rc)); then
+    note "T3 Connect check failed. Try: t3ctl connect status"
+  fi
+  if ((rc || connect_rc)); then
     return 3
   fi
 }

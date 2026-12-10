@@ -125,6 +125,7 @@ load_config() {
   AGENT_USER="agent"
   T3_SERVICE="t3code.service"
   T3_PORT="3773"
+  T3_CONNECT_URL=""
   T3_LOG_FILE=""
   T3_UPDATE_COMMAND=()
   WORKTREE_ROOT=""
@@ -159,6 +160,10 @@ load_config() {
   [[ $AGENT_USER =~ ^[a-z_][a-z0-9_-]*\$?$ ]] || die "invalid AGENT_USER: $AGENT_USER"
   [[ $T3_SERVICE =~ ^[A-Za-z0-9@_.:-]+$ ]] || die "invalid T3_SERVICE: $T3_SERVICE"
   [[ -z $T3_PORT || $T3_PORT =~ ^[0-9]+$ ]] || die "invalid T3_PORT: $T3_PORT"
+  if [[ -n $T3_CONNECT_URL ]]; then
+    connect_public_origin_valid "$T3_CONNECT_URL" || die "T3_CONNECT_URL must be an HTTPS origin"
+    [[ -n $T3_PORT ]] || die "T3_CONNECT_URL requires T3_PORT"
+  fi
   [[ $WORKTREE_SCAN_DEPTH =~ ^[1-9]$ ]] || die "invalid WORKTREE_SCAN_DEPTH: $WORKTREE_SCAN_DEPTH"
   local n
   for n in "${SAFE_CLEAN_DIRS[@]}"; do

@@ -181,6 +181,11 @@ cmd_doctor() {
     suggest+=("t3ctl logs             # inspect why it failed")
   fi
 
+  if ! connect_report; then
+    worst=2
+    suggest+=("t3ctl connect status   # check local and public T3 endpoints")
+  fi
+
   echo
   printf 'Storage\n'
   local total used avail pct ipct mnt src lvl
@@ -230,7 +235,7 @@ cmd_doctor() {
     echo "Suggested action:"
     printf '  %s\n' "${suggest[@]}"
   else
-    printf '%sAll checks passed.%s\n' "$C_GRN" "$C_RST"
+    printf '%sAll configured checks passed.%s\n' "$C_GRN" "$C_RST"
   fi
   return "$worst"
 }

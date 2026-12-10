@@ -10,6 +10,8 @@ source "$T3CTL_HOME/lib/common.sh"
 source "$T3CTL_HOME/lib/ui.sh"
 # shellcheck source=lib/service.sh
 source "$T3CTL_HOME/lib/service.sh"
+# shellcheck source=lib/connect.sh
+source "$T3CTL_HOME/lib/connect.sh"
 # shellcheck source=lib/worktrees.sh
 source "$T3CTL_HOME/lib/worktrees.sh"
 # shellcheck source=lib/disk.sh
@@ -28,6 +30,11 @@ Service (agent's systemd user service):
   service logs [opts]       show logs (-n N, -f, --journal, --file)
 
   status | start | stop | restart | reset | update | logs   aliases for the above
+
+T3 Connect:
+  connect status            check the local and public T3 endpoints
+  connect restart           restart the managed tunnel and verify public reachability
+  connect probe https://HOST   check the public endpoint from this device
 
 Worktrees:   one grammar for listing and for every action
   worktrees [list] [selection] [--sort size|age|project|commit] [-r] [--no-size]
@@ -88,6 +95,11 @@ main() {
     return 2
   }
 
+  if [[ $1 == connect && ${2:-} == probe ]]; then
+    cmd_connect_probe "${@:3}"
+    return
+  fi
+
   load_config
 
   local cmd=$1
@@ -100,6 +112,7 @@ main() {
       service_dispatch "$sub" "$@"
       ;;
     status | start | stop | restart | reset | update | logs) service_dispatch "$cmd" "$@" ;;
+    connect) connect_dispatch "$@" ;;
     worktrees) cmd_worktrees "$@" ;;
     worktree)
       (($# >= 2)) || die "usage: t3ctl worktree <id> [id...] info|clean|remove [--dry-run] [--force]"
