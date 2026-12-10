@@ -84,6 +84,7 @@ group/world-writable. See [`config/t3ctl.conf.example`](config/t3ctl.conf.exampl
 | `AGENT_USER` | `agent` |
 | `T3_SERVICE` | `t3code.service` |
 | `T3_UPDATE_COMMAND` | `()` (must be configured before `update`) |
+| `T3_CONNECT_URL` | Empty. Set to the public HTTPS origin of this host for T3 Connect checks. |
 | `T3_PORT` | `3773` (empty disables the port check) |
 | `T3_LOG_FILE` | `<agent home>/.t3/userdata/logs/boot-service.log` |
 | `WORKTREE_ROOT` | `<agent home>/.t3/worktrees` |
@@ -123,6 +124,35 @@ agent account -> linger -> user@<uid>.service -> /run/user/<uid>/bus -> t3code.s
 > asks for confirmation (pass `--yes` to skip the prompt). Processes of the
 > agent user *outside* the service are never touched. t3ctl never uses
 > `pkill -u agent` or anything similar.
+
+### Check and restart T3 Connect
+
+Set the public T3 Connect origin for this machine in `~/.config/t3ctl/config` on
+the server. Use the HTTPS address from the environment's connection details.
+
+```bash
+T3_CONNECT_URL="https://YOUR-T3-CONNECT-HOSTNAME"
+```
+
+- `t3ctl connect status` checks the T3 environment descriptor on loopback and
+  through the public HTTPS address. Both must identify the same environment.
+  Once configured, `t3ctl status` and `t3ctl doctor` also report failures here
+  and exit nonzero, even when systemd and the port look healthy.
+- `t3ctl connect restart` sends SIGTERM to the single managed `cloudflared`
+  inside the T3 service's cgroup. T3 supervises and replaces the connector.
+  The command waits for the replacement and for the public address to reach
+  the original environment. The T3 server and its agent processes keep running.
+  Expect a brief interruption to remote connections. If the connector is
+  missing or ambiguous, the command exits with an error.
+- From the Mac, run `bash /path/to/t3ctl/bin/t3ctl connect probe https://YOUR-T3-CONNECT-HOSTNAME`.
+  This checks the same public endpoint from the client network and needs no
+  server config. If both probes pass and the app still cannot reconnect, open
+  the environment's **Details** in T3 Code for the sign-in, device approval
+  and link checks. These CLI probes use the public descriptor.
+
+The probes require `curl` and Python 3. Tunnel restart requires Python 3.9+
+and Linux 5.3+ for PID-safe signaling and targets T3's standard managed
+connector installation under the agent's `~/.t3/tools/cloudflared`.
 
 ### Update the T3 service
 
